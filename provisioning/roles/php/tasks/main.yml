@@ -1,0 +1,29 @@
+---
+- name: Instalar PHP y módulos necesarios para WordPress
+  apt:
+    name:
+      - php
+      - php-mysql
+      - php-curl
+      - php-gd
+      - php-mbstring
+      - php-xml
+      - php-xmlrpc
+      - php-soap
+      - php-intl
+      - php-zip
+      - libapache2-mod-php
+    state: present
+
+- name: Configurar PHP - aumentar límites de memoria y upload
+  lineinfile:
+    path: /etc/php/8.1/apache2/php.ini
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+    state: present
+  loop:
+    - { regexp: '^memory_limit', line: 'memory_limit = 256M' }
+    - { regexp: '^upload_max_filesize', line: 'upload_max_filesize = 64M' }
+    - { regexp: '^post_max_size', line: 'post_max_size = 64M' }
+    - { regexp: '^max_execution_time', line: 'max_execution_time = 300' }
+  notify: reiniciar apache

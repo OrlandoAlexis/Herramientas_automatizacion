@@ -1,0 +1,107 @@
+---
+- name: Descargar WordPress
+  get_url:
+    url: https://wordpress.org/latest.tar.gz
+    dest: /tmp/wordpress.tar.gz
+
+- name: Extraer WordPress
+  unarchive:
+    src: /tmp/wordpress.tar.gz
+    dest: /tmp/
+    remote_src: yes
+
+- name: Copiar archivos de WordPress al directorio web
+  synchronize:
+    src: /tmp/wordpress/
+    dest: "{{ apache_document_root }}/"
+  delegate_to: "{{ inventory_hostname }}"
+
+- name: Establecer permisos correctos
+  file:
+    path: "{{ apache_document_root }}"
+    owner: www-data
+    group: www-data
+    recurse: yes
+
+- name: Configurar wp-config.php desde template
+  template:
+    src: wp-config.php.j2
+    dest: "{{ apache_document_root }}/wp-config.php"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+
+- name: Descargar WP-CLI
+  get_url:
+    url: https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+    dest: /usr/local/bin/wp
+    mode: '0755'
+
+- name: Verificar si WordPress ya está instalado
+  stat:
+    path: "{{ apache_document_root }}/wp-config.php"
+  register: wp_config
+
+- name: Esperar a que MySQL esté disponible
+  wait_for:
+    host: localhost
+    port: 3306
+    delay: 5
+    timeout: 30
+
+- name: Verificar si WordPress ya está instalado
+  command: >
+    wp core is-installed
+    --path="{{ apache_document_root }}"
+    --allow-root
+  register: wp_installed
+  failed_when: false
+  changed_when: false
+  when: wp_config.stat.exists
+
+- name: Instalar WordPress via WP-CLI
+  command: >
+    wp core install
+    --url="{{ wordpress_site_url }}"
+    --title="{{ wordpress_site_title }}"
+    --admin_user="{{ wordpress_admin_user }}"
+    --admin_password="{{ wordpress_admin_password }}"
+    --admin_email="{{ wordpress_admin_email }}"
+    --path="{{ apache_document_root }}"
+    --allow-root
+  when:
+    - wp_config.stat.exists
+    - wp_installed.rc != 0 
+
+- name: Crear un post de bienvenida
+  command: >
+    wp post create
+    --post_type=post
+    --post_title='Bienvenido Orlando Camargo'
+    --post_content='Este es mi primer post creado automáticamente con Ansible.'
+    --post_status=publish
+    --path="{{ apache_document_root }}"
+    --allow-root
+  ignore_errors: yes
+
+- name: Eliminar post de ejemplo por defecto
+  command: >
+    wp post delete 1 --force
+    --path="{{ apache_document_root }}"
+    --allow-root
+  ignore_errors: yes
+
+- name: Configurar permalinks
+  command: >
+    wp rewrite structure '/%postname%/'
+    --path="{{ apache_document_root }}"
+    --allow-root
+  ignore_errors: yes
+
+- name: Limpiar archivos temporales
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/wordpress.tar.gz
+    - /tmp/wordpress

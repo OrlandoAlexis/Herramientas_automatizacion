@@ -1,0 +1,43 @@
+---
+- name: Instalar Apache2
+  apt:
+    name: apache2
+    state: present
+
+- name: Habilitar módulo rewrite de Apache
+  apache2_module:
+    name: rewrite
+    state: present
+  notify: reiniciar apache
+
+- name: Crear directorio para WordPress
+  file:
+    path: "{{ apache_document_root }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+
+- name: Configurar VirtualHost para WordPress
+  template:
+    src: wordpress.conf.j2
+    dest: /etc/apache2/sites-available/wordpress.conf
+  notify: reiniciar apache
+
+- name: Deshabilitar sitio por defecto
+  command: a2dissite 000-default.conf
+  args:
+    removes: /etc/apache2/sites-enabled/000-default.conf
+  notify: reiniciar apache
+
+- name: Habilitar sitio WordPress
+  command: a2ensite wordpress.conf
+  args:
+    creates: /etc/apache2/sites-enabled/wordpress.conf
+  notify: reiniciar apache
+
+- name: Iniciar y habilitar servicio Apache
+  service:
+    name: apache2
+    state: started
+    enabled: yes

@@ -1,0 +1,21 @@
+---
+- name: Actualizar cache de apt
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Instalar paquetes básicos del sistema
+  apt:
+    name:
+      - curl
+      - wget
+      - vim
+      - git
+      - unzip
+      - software-properties-common
+      - python3-pymysql
+    state: present
+
+- name: Configurar zona horaria
+  timezone:
+    name: America/Panama

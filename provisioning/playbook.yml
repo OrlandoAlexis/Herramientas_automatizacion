@@ -1,0 +1,28 @@
+---
+- name: Instalación completa de WordPress con LAMP y NGINX
+  hosts: all
+  become: yes
+  
+  vars:
+    # Variables de MySQL
+    mysql_root_password: "root_password_123"
+    wordpress_db_name: "wordpress_db"
+    wordpress_db_user: "wordpress_user"
+    wordpress_db_password: "wordpress_pass_123"
+    
+    # Variables de WordPress
+    wordpress_admin_user: "admin"
+    wordpress_admin_password: "admin123"
+    wordpress_admin_email: "admin@example.com"
+    wordpress_site_title: "Mi Blog WordPress - Ansible"
+    wordpress_site_url: "http://192.168.56.10"
+    
+    # Variables de Apache
+    apache_document_root: "/var/www/html/wordpress"
+    
+  roles:
+    - common
+    - mysql
+    - php
+    - apache
+    - wordpress
